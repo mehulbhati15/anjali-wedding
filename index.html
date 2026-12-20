@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Shubh Vivah · Anjali weds Nishendra</title>
+<meta property="og:title" content="Shubh Vivah · Anjali Bhati weds Nishendra Singh Panwar">
+<meta property="og:description" content="24 & 25 January 2027 · Emerald Marriage Garden, Ajmer">
+<meta property="og:image" content="https://lh3.googleusercontent.com/d/1j2B94LHZIQNZZ7SlqlBqJi4yg1NtbWRE">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Great+Vibes&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
@@ -183,7 +186,7 @@
   }
   .reveal.visible { opacity: 1; transform: translateY(0) scale(1); }
 
-  /* Hero — no wasted empty height */
+  /* Hero */
   #top {
     min-height: auto; padding: 34px 18px 40px;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -588,18 +591,25 @@
   const music = document.getElementById('bg-music');
   const musicBtn = document.getElementById('music-btn');
   let opened = false;
+  let openerTimer = null;
 
-  function startMusic() {
+  function setMusicStartTime() {
     try {
       if (music.readyState >= 1 && music.currentTime < SONG_START_SECONDS) {
         music.currentTime = SONG_START_SECONDS;
-      } else {
-        music.addEventListener('loadedmetadata', () => {
-          if (music.currentTime < SONG_START_SECONDS) music.currentTime = SONG_START_SECONDS;
-        }, { once: true });
       }
+    } catch (e) {}
+  }
+
+  music.addEventListener('loadedmetadata', setMusicStartTime, { once: true });
+
+  function startMusic() {
+    try {
+      setMusicStartTime();
       const p = music.play();
-      if (p) p.then(() => musicBtn.classList.add('playing')).catch(() => {});
+      if (p && typeof p.then === 'function') {
+        p.then(() => musicBtn.classList.add('playing')).catch(() => {});
+      }
     } catch (e) {}
   }
 
@@ -612,19 +622,34 @@
     if (opened) return;
     opened = true;
     opener.classList.add('playing');
+
+    // Trigger audio directly inside the tap gesture
     startMusic();
-    const vp = vid.play();
-    if (vp !== undefined) {
-      vp.then(() => {
-        vid.onended = skipOpener;
-        setTimeout(skipOpener, 10200);
-      }).catch(() => setTimeout(skipOpener, 600));
-    } else {
-      setTimeout(skipOpener, 600);
+
+    // Trigger muted video directly inside the tap gesture
+    try {
+      vid.muted = true;
+      const vp = vid.play();
+      if (vp && typeof vp.then === 'function') {
+        vp.then(() => {
+          vid.onended = skipOpener;
+          openerTimer = setTimeout(skipOpener, 10200);
+        }).catch(() => {
+          openerTimer = setTimeout(skipOpener, 600);
+        });
+      } else {
+        openerTimer = setTimeout(skipOpener, 600);
+      }
+    } catch (e) {
+      openerTimer = setTimeout(skipOpener, 600);
     }
   }
 
   function skipOpener() {
+    if (openerTimer) {
+      clearTimeout(openerTimer);
+      openerTimer = null;
+    }
     opener.classList.add('hidden');
     document.body.classList.remove('locked');
     startMusic();
